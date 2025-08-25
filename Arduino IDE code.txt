@@ -1,0 +1,79 @@
+#include <LiquidCrystal.h>
+#include <Wire.h>
+#include <I2CSoilMoistureSensor.h>
+#include <WiFiNINA.h>
+
+#include <ThingSpeak.h>
+
+WiFiClient client;
+
+const char * ssid = "Infinix_HOT_12_Play";      // WiFi SSID
+const char * password = "harrigoodfellow";  // WiFi password
+const char * thingSpeakApiKey = "8OSE3PKP2QM3PGYX";  // ThingSpeak Write API Key
+
+const int soilMoisturePin = A0; // Analog pin for soil moisture sensor, potentiometer
+const int motorPin = 9;         // Digital pin for DC motor
+const int thresholdDry = 700;   // Potentiometer to be used in adjusting and simulating threshold
+const int thresholdWet = 100;   // Threshold value TBD
+
+LiquidCrystal lcd(12,11,7,6,5,4);  // Address 0x27, 16 columns, 2 rows
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(motorPin, OUTPUT);
+  lcd.begin(16, 2);
+ // lcd.print("Soil Moisture:");
+
+  // Connect to WiFi
+  if (WiFi.status() == WL_NO_SHIELD) {
+    Serial.println("WiFi shield not present");
+  
+  // don't continue:
+    while (true);
+  }
+  
+  String fv = WiFi.firmwareVersion();
+  if (fv != "1.1.0") {
+    Serial.println("Please upgrade the firmware");
+    }
+    
+  ThingSpeak.begin(client); 
+  // Initialize ThingSp
+}
+
+void loop() {
+
+  if(WiFi.status() != WL_CONNECTED){
+    Serial.print("Attempting to connect to SSID");
+    while(WiFi.status() != WL_CONNECTED){
+      WiFi.begin(ssid, password);
+      Serial.print(".");
+      delay(5000);
+    }
+    Serial.println("\nConnected.");
+  }
+
+  int soilMoisture = analogRead(soilMoisturePin);
+
+
+
+  lcd.setCursor(0, 0);
+  lcd.print("Moisture: " + String(soilMoisture));
+
+  if (soilMoisture > thresholdDry) {
+    lcd.print(" - Wet");
+    digitalWrite(motorPin, HIGH);  // Turn on the motor
+  } else if (soilMoisture < thresholdDry) {
+    lcd.print(" - Dry");
+    digitalWrite(motorPin, LOW);   // Turn off the motor
+  } else {
+    lcd.print(" - Moist");
+    digitalWrite(motorPin, LOW);   // Keep the motor off
+    Serial.println("Soil Moisture:");
+  }
+
+  // Update ThingSpeak channel with soil moisture data
+  ThingSpeak.writeField(2347384, 1, soilMoisture, thingSpeakApiKey);
+
+  delay(5000);  // Adjusted the delay as needed (5 seconds for ThingSpeak limit)
+}

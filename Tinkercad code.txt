@@ -1,0 +1,34 @@
+#include <LiquidCrystal.h>
+
+const int soilMoisturePin = A0; // Analog pin for soil moisture sensor, potentiometer
+const int motorPin = 9;         // Digital pin for DC motor
+const int thresholdDry = 100;   // Potentiometer to be used in adjusting and simulating threshold
+const int thresholdWet = 700;   // Threshold value TBD
+
+LiquidCrystal lcd(12,11,7,6,5,4);  // 
+
+void setup() {
+  pinMode(motorPin, OUTPUT);
+  lcd.begin(16, 2);
+  lcd.print("Soil Moisture:");
+}
+
+void loop() {
+  int soilMoisture = analogRead(soilMoisturePin);
+
+  lcd.setCursor(0, 1);
+  lcd.print(soilMoisture);
+
+  if (soilMoisture > thresholdWet) {
+    lcd.print(" - Wet");
+    digitalWrite(motorPin, HIGH);  // Turn on the motor
+  } else if (soilMoisture < thresholdDry) {
+    lcd.print(" - Dry");
+    digitalWrite(motorPin, LOW);   // Turn off the motor
+  } else {
+    lcd.print(" - Moist");
+    digitalWrite(motorPin, LOW);   // Keep the motor off
+  }
+
+  delay(500);  // Adjusted the delay as needed
+}
